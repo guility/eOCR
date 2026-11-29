@@ -1,0 +1,84 @@
+manifest_version: 1
+status: pre-registration-template
+issue: https://github.com/guility/eOCR/issues/26
+protocol: https://github.com/guility/eOCR/issues/17
+eligibility: ../pdf-route-eligibility.md
+inference_trace: ../frontier-inference-paths.md
+corpus:
+  public_pages: ../../corpus/doclaynet-candidates.json
+  authored_sources: ../../corpus/README.md
+  audit_status: pending
+  document_level_split: required
+  source_page_hashes: required
+host_profile:
+  target: Linux x86_64 in pinned CUDA container on RTX 5090 32 GB
+  host_os_driver_cuda_container_digest: null # measure_or_pin
+  gpu_identity_and_memory: null # measure_or_pin
+shared_pipeline:
+  source_pdf_text_vector_extractor_version_and_config: null # measure_or_pin
+  source_crop_dpi_and_renderer_version: null # measure_or_pin
+  signature_detector_revision_threshold_nms: null # pin_and_measure
+  formula_transcription_and_omml_converter: null # pin_and_measure
+  docx_builder_revision: null # measure_or_pin
+  libreoffice_build_and_editability_evidence: null # experiment_required
+  page_order_graphics_and_layout_tolerances: null # freeze_before_scoring
+resource_policy:
+  max_pages_pixels_regions_tokens_batch_and_concurrency: null # freeze_on_pilot
+  warmup_cold_start_policy_repetitions: null # freeze_on_pilot
+  latency_scope: end-to-end PDF input through DOCX output and validation
+  latency_p95_seconds: null # experiment_required
+  peak_host_memory_bytes: null # experiment_required
+  peak_gpu_memory_bytes_and_measurement_method: null # experiment_required
+score_weights_percent:
+  text: 25
+  formulas: 15
+  layout: 15
+  reading_order: 10
+  technical_graphics: 10
+  signatures: 5
+  end_to_end_p95_latency: 10
+  peak_host_and_gpu_memory: 10
+  rule: all_required_dimensions_or_no_total; do_not_renormalize
+calibration:
+  pilot_budget_and_cutoff: null # freeze_before_holdout
+  holdout_protocol_hash: null # record_before_holdout
+routes:
+  - id: paddleocr-vl-1.6
+    role: baseline
+    official_pdf_route: source_confirmed
+    code_source: https://github.com/PaddlePaddle/PaddleOCR
+    reference_source_revision: dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf
+    runtime_package_versions_and_container_digest: null # measure_or_pin
+    prior_runtime: PaddleOCR 3.7.0; PaddlePaddle GPU 3.4.0; backend/config still to pin
+    model_revision_precision_prompts_and_limits: null # measure_or_pin
+    run_status: not-run-on-representative-corpus
+  - id: minicpm-ocr-1.0
+    role: challenger
+    official_pdf_route: source_confirmed
+    code_source: https://github.com/OpenBMB/MiniCPM-OCR
+    reference_source_revision: 8177040f0d6c824ccf87bc18b938b6a0f91b6d0e
+    runtime_package_versions_and_container_digest: null # measure_or_pin
+    prior_runtime: direct model probe used Transformers 5.21.0; official PDF SDK/service unverified
+    model_revision_precision_prompts_and_limits: null # measure_or_pin
+    run_status: not-run-on-representative-corpus
+  - id: glm-ocr
+    role: challenger
+    official_pdf_route: source_confirmed; force local self-hosted mode
+    code_source: https://github.com/zai-org/GLM-OCR
+    reference_source_revision: 0288f96bb9e78cb439883eaa725eeae90bd177c5
+    runtime_package_versions_and_container_digest: null # measure_or_pin
+    prior_runtime: source defaults include 200 DPI, max edge 3500, 8192 tokens, 32 workers; product caps unresolved
+    model_revision_precision_prompts_and_limits: null # measure_or_pin
+    run_status: not-run-on-representative-corpus
+reserve_routes:
+  lightonocr-3: official PDF page wrapper; pin exact CLI/model route before admission
+  xiaomi-ocr-0: official local PDF route; confirm target-language support during pilot
+  monkeyocrv2: conditional; first resolve documented vLLM/UVA startup failure
+  nemotron-3.5-parse: conditional; add PDF page adapter and pass RTX 5090 diagnostic
+artifacts:
+  resolved_run_manifest: required
+  raw_route_outputs_and_logs: required
+  raw_metrics_by_page_document_language_and_pdf_stratum: required
+  docx_files_rendered_pages_and_editability_evidence: required
+  runtime_kernel_dispatch_trace_and_memory_profile: required_for_lean_followup
+  report_commit_and_issue_comment: required
