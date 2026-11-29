@@ -11,10 +11,11 @@ from seed.page_text import formula_region, text_regions
 
 
 def transcribe_pdf(pdf: Path, output: Path, language: str, formula: str,
-                   image_name: str) -> dict:
+                   image_name: str, page_number: int = 1) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     bbox_path = output / "bbox.xml"
-    run(["pdftotext", "-bbox-layout", str(pdf), str(bbox_path)])
+    run(["pdftotext", "-f", str(page_number), "-l", str(page_number),
+         "-bbox-layout", str(pdf), str(bbox_path)])
     source = ET.parse(bbox_path).getroot()
     for node in source.iter():
         if "}" in node.tag:
@@ -25,7 +26,8 @@ def transcribe_pdf(pdf: Path, output: Path, language: str, formula: str,
     src_page = pages[0]
     width_pt, height_pt = float(src_page.attrib["width"]), float(src_page.attrib["height"])
     stem = output / "page"
-    run(["pdftoppm", "-f", "1", "-l", "1", "-r", "150", "-png", "-singlefile", str(pdf), str(stem)])
+    run(["pdftoppm", "-f", str(page_number), "-l", str(page_number), "-r", "150",
+         "-png", "-singlefile", str(pdf), str(stem)])
     image_path = stem.with_suffix(".png")
     with Image.open(image_path) as source_image:
         image = source_image.convert("RGB")

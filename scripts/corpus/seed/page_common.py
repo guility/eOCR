@@ -26,10 +26,13 @@ def add_coords(parent, box: tuple[float, float, float, float], sx: float, sy: fl
     element(parent, "Coords", points=points)
 
 
-def make_scan(source_pdf: Path, destination: Path, temp: Path) -> None:
-    stem = temp / "scan-source"
-    run(["pdftoppm", "-f", "1", "-l", "1", "-r", "150", "-png", "-singlefile", str(source_pdf), str(stem)])
+def make_scan(source_pdf: Path, destination: Path, temp: Path, page_count: int = 1) -> None:
     pdf = canvas.Canvas(str(destination), pagesize=A4)
-    pdf.drawImage(str(stem.with_suffix(".png")), 0, 0, width=A4[0], height=A4[1], preserveAspectRatio=False, mask="auto")
-    pdf.showPage()
+    for page_number in range(1, page_count + 1):
+        stem = temp / f"scan-source-{page_number}"
+        run(["pdftoppm", "-f", str(page_number), "-l", str(page_number), "-r", "150",
+             "-png", "-singlefile", str(source_pdf), str(stem)])
+        pdf.drawImage(str(stem.with_suffix(".png")), 0, 0, width=A4[0], height=A4[1],
+                      preserveAspectRatio=False, mask="auto")
+        pdf.showPage()
     pdf.save()

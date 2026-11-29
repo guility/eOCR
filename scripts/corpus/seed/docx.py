@@ -21,14 +21,23 @@ def set_font(run, name: str, size: int = 11, bold: bool = False) -> None:
         fonts.set(qn(f"w:{attr}"), name)
 
 
-def signature(path: Path) -> None:
+def signature(path: Path, variant: int = 1) -> None:
     image = Image.new("RGBA", (720, 150), (255, 255, 255, 0))
     draw = ImageDraw.Draw(image)
-    points = [(22, 111), (86, 72), (121, 91), (154, 42), (192, 107),
-              (230, 61), (274, 96), (313, 48), (350, 108), (392, 70),
-              (434, 91), (482, 54), (526, 98), (570, 75), (690, 79)]
+    if variant == 1:
+        points = [(22, 111), (86, 72), (121, 91), (154, 42), (192, 107),
+                  (230, 61), (274, 96), (313, 48), (350, 108), (392, 70),
+                  (434, 91), (482, 54), (526, 98), (570, 75), (690, 79)]
+        arc = (134, 26, 298, 132)
+    elif variant == 2:
+        points = [(20, 96), (58, 118), (104, 38), (142, 102), (178, 71),
+                  (215, 110), (251, 47), (288, 88), (332, 59), (376, 108),
+                  (419, 44), (461, 101), (512, 63), (559, 96), (700, 54)]
+        arc = (300, 23, 472, 136)
+    else:
+        raise ValueError(f"Unknown synthetic signature variant: {variant}")
     draw.line(points, fill=(25, 35, 56, 255), width=8, joint="curve")
-    draw.arc((134, 26, 298, 132), 195, 342, fill=(25, 35, 56, 255), width=5)
+    draw.arc(arc, 195, 342, fill=(25, 35, 56, 255), width=5)
     image.save(path)
 
 
@@ -44,6 +53,26 @@ def _borders(table) -> None:
 
 def create_docx(path: Path, fixture: dict, mark: Path | None = None) -> None:
     doc = Document()
+    _configure(doc, fixture)
+    _append_fixture(doc, fixture, mark)
+    _finish(doc, fixture)
+    doc.save(path)
+
+
+def create_multipage_docx(path: Path, pages: list[dict], mark: Path) -> None:
+    if not pages:
+        raise ValueError("A multipage synthetic document needs at least one page")
+    doc = Document()
+    _configure(doc, pages[0])
+    for index, fixture in enumerate(pages):
+        if index:
+            doc.add_page_break()
+        _append_fixture(doc, fixture, mark if fixture.get("signature") else None)
+    _finish(doc, pages[0])
+    doc.save(path)
+
+
+def _configure(doc, fixture: dict) -> None:
     section = doc.sections[0]
     section.page_width, section.page_height = Inches(8.27), Inches(11.69)
     section.top_margin = section.bottom_margin = Inches(0.75)
@@ -52,6 +81,9 @@ def create_docx(path: Path, fixture: dict, mark: Path | None = None) -> None:
     normal = doc.styles["Normal"]
     normal.font.name, normal.font.size = fixture["font"], Pt(11)
     normal._element.rPr.rFonts.set(qn("w:eastAsia"), fixture["font"])
+
+
+def _append_fixture(doc, fixture: dict, mark: Path | None) -> None:
     title = doc.add_paragraph()
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_font(title.add_run(fixture["title"]), fixture["font"], 18, True)
@@ -77,10 +109,13 @@ def create_docx(path: Path, fixture: dict, mark: Path | None = None) -> None:
         signature_line.paragraph_format.space_before = Pt(0)
         signature_line.paragraph_format.space_after = Pt(0)
         signature_line.add_run().add_picture(str(mark), width=Inches(2.2))
+
+
+def _finish(doc, fixture: dict) -> None:
+    section = doc.sections[0]
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_font(footer.add_run("eOCR synthetic corpus seed · fictional reference content"), fixture["font"], 8)
     doc.core_properties.title = fixture["title"]
     doc.core_properties.subject = "Synthetic multilingual OCR corpus fixture"
     doc.core_properties.author = "eOCR corpus tooling"
-    doc.save(path)

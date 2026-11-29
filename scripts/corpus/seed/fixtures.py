@@ -19,3 +19,37 @@ FIXTURES = {
               "body": "系統保留文字、表格、示意圖和原始圖形的順序。", "caption": "參考公式：",
               "table": ["PDF 輸入", "辨識階段", "可編輯 DOCX"], "formula": "x + y = z", "language": "zh-Hant"},
 }
+
+
+MULTIPAGE_DOCUMENTS = {
+    "multilingual-handbook": {
+        "evaluation_split": "pilot",
+        "pages": [
+            {**FIXTURES["en"], "title": "PDF Workflow — Page 1: Inputs",
+             "body": "This page records the source document, detected text layer, and page dimensions before conversion.",
+             "caption": "Control relation:"},
+            {**FIXTURES["ru"], "title": "Рабочий процесс PDF — Страница 2: Компоновка",
+             "body": "Порядок блоков и исходная геометрия фиксируются перед восстановлением документа.",
+             "caption": "Контрольная зависимость:"},
+            {**FIXTURES["zh-cn"], "title": "PDF 工作流程 — 第三页：图形与文本",
+             "body": "转换前记录源文档、文本层和页面尺寸，并保留图形的位置。", "caption": "控制关系："},
+            {**FIXTURES["zh-tw"], "title": "PDF 工作流程 — 第四頁：輸出驗收",
+             "body": "轉換前記錄來源文件、文字層與頁面尺寸，並保留圖形的位置。", "caption": "控制關係："},
+        ],
+    },
+    "engineering-report": {
+        "evaluation_split": "holdout",
+        "pages": [
+            {**FIXTURES["en"], "title": "Engineering Report — Page 1: Measurements",
+             "body": "Measured values are grouped by instrument and retain their source coordinates.",
+             "caption": "Measurement relation:"},
+            {**FIXTURES["en"], "title": "Engineering Report — Page 2: Alignment",
+             "body": "Blocks follow the recorded reading order. Diagram and table coordinates are checked against the PDF page.",
+             "caption": "Alignment relation:",
+             "table": ["Source blocks", "OCR stage", "DOCX layout"]},
+            {**FIXTURES["en"], "title": "Engineering Report — Page 3: Release Approval",
+             "body": "The report retains its source graphic and records approval with a synthetic raster signature.",
+             "caption": "Release relation:", "signature": True},
+        ],
+    },
+}

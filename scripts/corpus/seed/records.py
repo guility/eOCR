@@ -3,7 +3,7 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from seed.fixtures import FIXTURES, OUT
+from seed.fixtures import FIXTURES, MULTIPAGE_DOCUMENTS, OUT
 from seed.page import transcribe_pdf
 from seed.page_common import PAGE_NS
 
@@ -28,7 +28,9 @@ def _record(sample_id: str, kind: str, language: str, pdf: Path, docx: Path,
     }
 
 
-def make_records(docs: Path, pdfs: Path, pages: Path, signed_doc: Path, scan_pdf: Path) -> list[dict]:
+def make_records(docs: Path, pdfs: Path, pages: Path, signed_doc: Path, scan_pdf: Path,
+                multipage_docs: dict[str, Path] | None = None,
+                multipage_scan_pdf: Path | None = None) -> list[dict]:
     records = []
     for key, fixture in FIXTURES.items():
         pdf = pdfs / f"fixture-{key}.pdf"
@@ -52,6 +54,71 @@ def make_records(docs: Path, pdfs: Path, pages: Path, signed_doc: Path, scan_pdf
                            "150 dpi rasterization of synthetic mixed export; no real document or person.",
                            "Source annotation transferred to pixel-identical scan render; visually reviewed; XSD validated",
                            _expected_text(FIXTURES["en"], signature=True)))
+    if multipage_docs:
+        records.extend(_multipage_records(pdfs, pages, multipage_docs, multipage_scan_pdf))
+    return records
+
+
+def _multipage_records(pdfs: Path, pages: Path, documents: dict[str, Path],
+                       scan_pdf: Path | None) -> list[dict]:
+    records = []
+    for document_id, docx in documents.items():
+        specification = MULTIPAGE_DOCUMENTS[document_id]
+        pdf = pdfs / f"fixture-{document_id}.pdf"
+        source_annotations = []
+        source_records = []
+        for zero_based, fixture in enumerate(specification["pages"]):
+            page_number = zero_based + 1
+            annotation = transcribe_pdf(
+                pdf, pages / document_id / f"page-{page_number:02d}",
+                fixture["language"], fixture["formula"], "page.png", page_number,
+            )
+            source_annotations.append(annotation)
+            record = _record(
+                f"synthetic-{document_id}-p{page_number}",
+                "multipage-docx-export", fixture["language"], pdf, docx, annotation,
+                "Fictional page content authored in the matching DOCX source; no external document source.",
+                "Authored text/formula reference; rendered geometry and reading order require container audit",
+                _expected_text(fixture, signature=bool(fixture.get("signature"))),
+            )
+            record.update({
+                "document_id": document_id,
+                "evaluation_split": specification["evaluation_split"],
+                "source_page_no_zero_based": zero_based,
+                "page_number_one_based": page_number,
+                "source_docx": str(docx.relative_to(OUT)).replace("\\", "/"),
+                "synthetic_result_role": "diagnostic",
+            })
+            source_records.append(record)
+            records.append(record)
+
+        if document_id != "engineering-report" or scan_pdf is None:
+            continue
+        for zero_based, fixture in enumerate(specification["pages"]):
+            page_number = zero_based + 1
+            scan_annotation = transcribe_pdf(
+                scan_pdf, pages / f"{document_id}-scan" / f"page-{page_number:02d}",
+                fixture["language"], fixture["formula"], "page.png", page_number,
+            )
+            _transfer_source_annotation(source_annotations[zero_based], scan_annotation)
+            record = _record(
+                f"synthetic-{document_id}-scan-p{page_number}",
+                "image-only-scan-of-multipage-docx-export", fixture["language"],
+                scan_pdf, docx, scan_annotation,
+                "150 dpi image-only rasterization of the synthetic engineering-report PDF; no external document source.",
+                "Text and layout reference transferred from the source page; image and coordinates require container audit",
+                _expected_text(fixture, signature=bool(fixture.get("signature"))),
+            )
+            record.update({
+                "document_id": document_id,
+                "evaluation_split": specification["evaluation_split"],
+                "source_page_no_zero_based": zero_based,
+                "page_number_one_based": page_number,
+                "source_docx": str(docx.relative_to(OUT)).replace("\\", "/"),
+                "synthetic_result_role": "diagnostic",
+                "derived_from_page_id": source_records[zero_based]["id"],
+            })
+            records.append(record)
     return records
 
 
