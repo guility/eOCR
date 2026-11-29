@@ -38,7 +38,9 @@ The dataset card and the owner repository declare **CDLA-Permissive-1.0**. The l
 
 ## Remaining work
 
-No further source discovery is needed to begin this preparatory selection. The next corpus step is to fetch only the 24 selected pages in the project container, visually compare every image and source PDF with the provider boxes/text/order, correct and record the annotations, and supplement them with the eOCR-authored multipage documents for exact text, formulas, language coverage, source-PDF modes, technical graphics, and signatures. Until that audit, the manifest is only a candidate list, not evaluation truth. Model acceptance still needs the agreed full-pipeline run and calibrated score thresholds.
+No further source discovery is needed to begin this preparatory selection. Two authored multipage DOCX source fixtures are now defined in the seed generator: a four-page multilingual pilot and a three-page engineering holdout, plus a derived three-page image-only scan in the same holdout split. They carry exact source text/formula references and document/page assignment in the manifest and sidecars when generated. The generator has not been run, so their PDFs, page images, and PAGE coordinates do not yet exist.
+
+The next corpus step is to run the generators in the project container, fetch only the 24 selected public pages, visually compare every page image and source PDF with the provider boxes/text/order, and record corrections. Audit every synthetic page's rendered geometry, formula boxes, page order, signature regions, and scan alignment as well. Until those checks are complete, the public manifest is only a candidate list and the generated text/formula references do not establish layout truth. Synthetic-only language results remain diagnostic. Model acceptance still needs the agreed full-pipeline run and calibrated score thresholds.
 
 ## Primary sources
 
