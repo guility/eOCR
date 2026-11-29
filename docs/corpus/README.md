@@ -48,3 +48,5 @@ The official PAGE XSD is fetched from PRImA and pinned by SHA-256 in the validat
 - DOCX-generated fixtures are exact for their authored content, but they are not evidence of real-world OCR quality or product fidelity.
 
 The public-source comparison and conditional dataset leads are recorded in [corpus-candidates.md](../research/corpus-candidates.md). PAGE format research is in [annotation-formats.md](../research/annotation-formats.md).
+
+The pre-registered 24-page DocLayNet selection for the full-pipeline evaluation is documented in [doclaynet-candidates.md](doclaynet-candidates.md). It is separate from this 8-page starter seed and remains unaudited until its images and source PDFs are visually reviewed.
