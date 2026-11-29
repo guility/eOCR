@@ -47,6 +47,19 @@ def _validate_sidecar(path, page) -> None:
     if not sidecar.exists():
         return
     expected = json.loads(sidecar.read_text(encoding="utf-8"))
+    expected_counts = expected.get("element_counts")
+    if expected_counts is not None:
+        actual_counts = {}
+        for node in page:
+            name = node.tag.rsplit("}", 1)[-1]
+            if name.endswith("Region"):
+                actual_counts[name] = actual_counts.get(name, 0) + 1
+        expected_counts = {name: int(count) for name, count in expected_counts.items()}
+        if actual_counts != expected_counts:
+            raise RuntimeError(
+                f"Region counts disagree with sidecar in {path}: "
+                f"expected {expected_counts}, got {actual_counts}"
+            )
     formulas = page.findall("p:MathsRegion", NS)
     signatures = [node for node in page.findall("p:GraphicRegion", NS)
                   if node.attrib.get("type") == "signature"]
